@@ -119,6 +119,13 @@ def test_publish_rejects_corrupted_bundle(tmp_path):
     assert m["version"] == "9.9.9" and releases.list_releases(tmp_path / "rel")[0]["version"] == "9.9.9"
 
 
+# Release bundles carry dependency locks for Windows and macOS only (releases.LOCKS), so pushing a
+# release to a Linux worker is not supported yet.
+needs_release_locks = pytest.mark.skipif(sys.platform not in ("win32", "darwin"),
+                                         reason="release push has no Linux dependency lock yet")
+
+
+@needs_release_locks
 def test_release_push_downloads_verifies_and_hands_over(master, make_worker, tmp_path):
     root = Path(master.cfg.master.data_dir) / "releases"
     releases.publish(make_bundle(tmp_path), root)
@@ -138,6 +145,7 @@ def test_release_push_downloads_verifies_and_hands_over(master, make_worker, tmp
     assert "release.pushed" in events
 
 
+@needs_release_locks
 def test_release_push_refuses_tampered_file(master, make_worker, tmp_path):
     root = Path(master.cfg.master.data_dir) / "releases"
     releases.publish(make_bundle(tmp_path), root)
@@ -150,6 +158,7 @@ def test_release_push_refuses_tampered_file(master, make_worker, tmp_path):
     assert w.thread.is_alive()  # keeps working on its current version
 
 
+@needs_release_locks
 def test_auto_update_off_refuses_push(master, make_worker, tmp_path):
     releases.publish(make_bundle(tmp_path), Path(master.cfg.master.data_dir) / "releases")
     w = make_worker("w1")

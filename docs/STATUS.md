@@ -15,7 +15,7 @@ Run `ovcm selftest` to check your own install. The full suite is `python -m pyte
 |---|---|
 | Windows 10/11, Python 3.14 | Tested and used on real machines |
 | macOS (Intel), Python 3.14 | Used on a real machine; `install.sh` and Apple-silicon builds are not tested by the suite |
-| Linux | Untested (nothing Windows-only is intended, but it has not been run) |
+| Linux | `ovcm selftest` passes in CI (Ubuntu); the rest of the suite passes except release push, which has no Linux dependency lock yet. Start-at-sign-in is not implemented. Not used on real Linux machines |
 | Python other than 3.14 | Unsupported: the dependency locks and tests target 3.14 |
 
 ## Capabilities

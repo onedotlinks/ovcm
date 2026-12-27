@@ -45,7 +45,8 @@ def enable(home: Path, role: str) -> str:
         import winreg
 
         line = " ".join(f'"{c}"' for c in cmd)
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        # CreateKeyEx, not OpenKey: a brand-new Windows profile may not have a Run key yet.
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
             winreg.SetValueEx(k, entry_name(role), 0, winreg.REG_SZ, line)
         return f"HKCU\\{RUN_KEY}\\{entry_name(role)} = {line}"
     if sys.platform == "darwin":
