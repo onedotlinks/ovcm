@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "handler": "benchmark.network",
+  "parameters": {"size_mib": 32, "pings": 10},
+  "resources": {"cpu_slots": 1, "memory_mib": 128, "scratch_mib": 0},
+  "policy": {"timeout_seconds": 600, "max_attempts": 1, "idempotent": true}
+}

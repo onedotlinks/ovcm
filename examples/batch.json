@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "handler": "batch.map",
+  "parameters": {
+    "handler": "benchmark.cpu",
+    "items": [
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 0
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 1
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 2
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 3
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 4
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 5
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 6
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 7
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 8
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 9
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 10
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 11
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 12
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 13
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 14
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 15
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 16
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 17
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 18
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 19
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 20
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 21
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 22
+      },
+      {
+        "blocks": 8,
+        "rounds": 200000,
+        "seed": 23
+      }
+    ]
+  },
+  "resources": {
+    "cpu_slots": 1,
+    "memory_mib": 256,
+    "scratch_mib": 16
+  },
+  "policy": {
+    "timeout_seconds": 900,
+    "max_attempts": 2,
+    "idempotent": true
+  }
+}

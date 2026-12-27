@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "handler": "benchmark.io",
+  "parameters": {"size_mib": 256, "block_kib": 1024},
+  "resources": {"cpu_slots": 1, "memory_mib": 256, "scratch_mib": 300},
+  "policy": {"timeout_seconds": 600, "max_attempts": 1, "idempotent": true}
+}

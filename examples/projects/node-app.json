@@ -1,0 +1,27 @@
+{
+  "path": "REPLACE-WITH-YOUR-REPOSITORY-FOLDER",
+  "snapshot": "tracked",
+  "runtimes": { "node": ">=20" },
+  "steps": [
+    { "name": "install", "argv": ["npm", "ci"], "kind": "install" },
+    { "name": "lint", "argv": ["npm", "run", "lint"] },
+    {
+      "name": "test",
+      "argv": ["npx", "vitest", "run", "--maxWorkers=1"],
+      "shard_args": ["--shard={index}/{total}"],
+      "path_args": ["src/"]
+    },
+    { "name": "build", "argv": ["npm", "run", "build"] }
+  ],
+  "pipelines": {
+    "ci": ["install", "lint", "test", "build"],
+    "test": ["install", "test"]
+  },
+  "artifacts": ["dist"],
+  "cache_key_files": ["package-lock.json"],
+  "timeout_seconds": 3600,
+  "cpu_slots": 1,
+  "memory_mib": 2048,
+  "memory_limit_mib": 6144,
+  "scratch_mib": 2048
+}

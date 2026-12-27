@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "handler": "benchmark.cpu",
+  "parameters": {"blocks": 32, "rounds": 100000, "seed": 42},
+  "resources": {"cpu_slots": 1, "memory_mib": 256, "scratch_mib": 16},
+  "constraints": {"os": ["windows", "darwin"], "architecture": "x86_64", "local_only": true},
+  "policy": {"timeout_seconds": 300, "max_attempts": 2, "idempotent": true},
+  "validation": {"kind": "sha256"}
+}

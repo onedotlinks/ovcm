@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovcm"
+version = "0.6.8"
+description = "OVCM: pool the old computers you already own into one secure, pull-based job runner (by OneDot Links Inc)"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "OneDot Links Inc" }]
+keywords = ["distributed-computing", "job-scheduler", "volunteer-computing", "old-hardware", "research", "education"]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "pydantic>=2.7",
+  "psutil>=6.0",
+  "platformdirs>=4.2",
+  # <49: cryptography 49+ ships no Intel-macOS wheels (checked on PyPI 2026-11-26); older Intel Macs need them.
+  "cryptography>=43,<49",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build>=1.2"]
+
+[project.scripts]
+ovcm = "ovcm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ovcm = ["migrations/*.sql", "dashboard/*.html", "dashboard/*.js", "dashboard/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

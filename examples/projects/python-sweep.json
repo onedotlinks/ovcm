@@ -1,0 +1,21 @@
+{
+  "path": "REPLACE-WITH-YOUR-REPOSITORY-FOLDER",
+  "snapshot": "tracked",
+  "steps": [
+    {
+      "name": "sweep",
+      "argv": ["@python", "examples/sweep/sweep.py"],
+      "shard_args": ["--shard={index}/{total}"]
+    }
+  ],
+  "pipelines": {
+    "sweep": ["sweep"]
+  },
+  "artifacts": ["results"],
+  "cache_key_files": [],
+  "timeout_seconds": 1800,
+  "cpu_slots": 1,
+  "memory_mib": 256,
+  "memory_limit_mib": 1024,
+  "scratch_mib": 512
+}

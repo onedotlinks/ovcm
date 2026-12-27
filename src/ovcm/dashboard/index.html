@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OVCM Dashboard</title>
+<style>
+:root { --bg:#f7f7f5; --panel:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e3e3de; --accent:#2f5d8a;
+        --ok:#2e7d4f; --warn:#a86b00; --bad:#b3261e; --chip:#eef1f4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151614; --panel:#1e201d; --ink:#ecece8; --muted:#9a9a93;
+        --line:#30332e; --accent:#7fb0e0; --ok:#6cc58f; --warn:#e0a84a; --bad:#ef7b72; --chip:#262a2f; } }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
+header { display:flex; align-items:baseline; gap:16px; padding:16px 20px; border-bottom:1px solid var(--line) }
+header h1 { font-size:17px; margin:0 } header .sub { color:var(--muted) }
+main { padding:16px 20px; max-width:1400px; margin:0 auto }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-bottom:16px }
+.tile { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px }
+.tile .k { color:var(--muted); font-size:12px } .tile .v { font-size:22px; font-variant-numeric:tabular-nums }
+.tile .n { color:var(--muted); font-size:12px }
+section { background:var(--panel); border:1px solid var(--line); border-radius:8px; margin-bottom:16px; overflow:auto }
+section h2 { font-size:14px; margin:0; padding:10px 14px; border-bottom:1px solid var(--line) }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap }
+th { color:var(--muted); font-weight:500; font-size:12px } tr.click { cursor:pointer } tr.click:hover { background:var(--chip) }
+.st { padding:1px 7px; border-radius:10px; background:var(--chip); font-size:12px }
+.st.online,.st.succeeded { color:var(--ok) } .st.stale,.st.drained,.st.paused,.st.queued,.st.leased,.st.running { color:var(--warn) }
+.st.revoked,.st.removed,.st.failed,.st.lost,.st.cancelled,.st.never-seen { color:var(--bad) }
+.bar { height:6px; background:var(--chip); border-radius:3px; overflow:hidden; min-width:80px }
+.bar > div { height:100%; background:var(--accent) }
+h3 { font-size:12px; color:var(--muted); font-weight:500; margin:0; padding:10px 14px 4px }
+button { font:inherit; font-size:12px; padding:3px 9px; border:1px solid var(--line); border-radius:6px;
+  background:var(--panel); color:var(--ink); cursor:pointer } button:hover { border-color:var(--accent) }
+button.danger { color:var(--bad) } .muted { color:var(--muted) }
+pre { margin:0; padding:12px 14px; overflow:auto; font-size:12px; max-height:420px }
+#login { max-width:520px; margin:60px auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:20px }
+input, textarea { width:100%; font:inherit; padding:7px; border:1px solid var(--line); border-radius:6px;
+  background:var(--bg); color:var(--ink) } textarea { font-family:ui-monospace,Consolas,monospace; font-size:12px; height:150px }
+.row { display:flex; gap:8px; align-items:center; padding:10px 14px; flex-wrap:wrap }
+#err { color:var(--bad); padding:0 20px }
+</style>
+</head>
+<body>
+<header><h1>OVCM <span id="mname" class="sub"></span></h1><span class="sub">OneDot Virtual Compute Machine - control panel on the master only</span>
+  <span class="sub" id="updated"></span></header>
+<div id="err"></div>
+<div id="login" hidden>
+  <p><b>Admin token required.</b> Paste the contents of <code>secrets/admin_token</code> from the OVCM home
+  directory (<code>ovcm dashboard</code> prints the path). It is kept for this browser tab only.</p>
+  <input id="tok" type="password" autocomplete="off"><div style="height:8px"></div>
+  <button id="go">Open dashboard</button>
+</div>
+<main id="app" hidden>
+  <div class="tiles" id="tiles"></div>
+  <section><h2>Nodes</h2><table id="nodes"></table>
+    <div class="row muted">"Can take now" = the largest job (MiB) the scheduler would place there this moment: the smaller of the free
+      memory budget and the real free memory minus the master's headroom. A worker on battery below 20% is shown in red.</div></section>
+  <section><h2>Auto-provisioning (how work is sized and placed without anyone stepping in)</h2>
+    <div class="tiles" id="atiles" style="padding:10px 14px 0;margin:0"></div>
+    <h3>Waiting jobs - why each one has not started, and when it is cancelled if no worker can take it</h3><table id="await"></table>
+    <h3>Learned memory sizes - each step reserves the 90th-percentile peak of its last week's runs +15% (8+ runs), else the configured value</h3><table id="asizing"></table>
+  </section>
+  <section><h2>Offloaded work (done on workers instead of the master)</h2>
+    <div class="tiles" id="otiles" style="padding:10px 14px 0;margin:0"></div>
+    <h3>Running on workers now</h3><table id="orunning"></table>
+    <h3>Per worker</h3><table id="onodes"></table>
+    <h3>Recently finished</h3><table id="orecent"></table>
+    <div class="row muted" id="onote"></div>
+  </section>
+  <section><h2>Disk pool (free space of all machines as one store)</h2>
+    <div class="tiles" id="ptiles" style="padding:10px 14px 0;margin:0"></div>
+    <h3>Holders - how much each machine gives the pool (change a quota and press Save)</h3><table id="pholders"></table>
+    <h3>Files</h3><table id="pfiles"></table>
+    <div class="row"><input type="file" id="pfile" style="width:auto"> <input id="ppath" placeholder="pool path, e.g. backups/photos.zip" style="width:280px">
+      <button id="pup">Upload to pool</button><span id="pmsg" class="muted"></span></div>
+    <div class="row muted" id="pnote"></div>
+  </section>
+  <section><h2>Jobs</h2><table id="jobs"></table></section>
+  <section><h2>Releases (push updates to workers)</h2>
+    <div class="row" id="rpub"></div><table id="rnodes"></table>
+  </section>
+  <section id="detail" hidden><h2 id="dtitle">Job</h2><div class="row" id="dact"></div><pre id="dbody"></pre></section>
+  <section><h2>Submit a manifest</h2>
+    <div class="row"><textarea id="manifest">{
+  "schema_version": 1,
+  "handler": "benchmark.cpu",
+  "parameters": {"blocks": 16, "rounds": 100000, "seed": 42},
+  "resources": {"cpu_slots": 1, "memory_mib": 256, "scratch_mib": 16},
+  "policy": {"timeout_seconds": 300, "max_attempts": 2, "idempotent": true}
+}</textarea></div>
+    <div class="row"><button id="submit">Submit</button><span id="smsg" class="muted"></span></div>
+  </section>
+</main>
+<script>
+"use strict";
+let token = null;
+try { token = sessionStorage.getItem("ovcm-admin"); } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = String(text); if (cls) e.className = cls; return e; };
+const gib = (mib) => mib === null || mib === undefined ? "-" : (mib / 1024).toFixed(1) + " GiB";
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+                                body: body === undefined ? undefined : JSON.stringify(body) });
+  if (r.status === 401) { showLogin(); throw new Error("admin token rejected"); }
+  if (!r.ok) { let d; try { d = (await r.json()).detail; } catch (e) { d = r.statusText; } throw new Error(r.status + ": " + JSON.stringify(d)); }
+  return r;
+}
+function showLogin() { $("app").hidden = true; $("login").hidden = false; }
+$("go").onclick = () => { token = $("tok").value.trim(); try { sessionStorage.setItem("ovcm-admin", token); } catch (e) {} $("login").hidden = true; $("app").hidden = false; refresh(); };
+
+function tile(k, v, n) { const t = el("div", null, "tile"); t.append(el("div", k, "k"), el("div", v, "v")); if (n) t.append(el("div", n, "n")); return t; }
+function header(table, cols) { const tr = el("tr"); cols.forEach(c => tr.append(el("th", c))); table.replaceChildren(tr); }
+function btn(label, fn, cls) { const b = el("button", label, cls); b.onclick = async (ev) => { ev.stopPropagation(); try { await fn(); refresh(); } catch (e) { $("err").textContent = e.message; } }; return b; }
+
+async function refresh() {
+  if (!token) return showLogin();
+  try {
+    const [ov, nodes, jobs, off, rel, mi, pool, pfiles, waiting] = await Promise.all([api("GET", "/admin/v1/overview"), api("GET", "/admin/v1/nodes"),
+      api("GET", "/admin/v1/jobs?limit=40"), api("GET", "/admin/v1/offload?recent=15"), api("GET", "/admin/v1/releases"),
+      api("GET", "/admin/v1/master"), api("GET", "/admin/v1/pool"), api("GET", "/admin/v1/pool/files?limit=200"),
+      api("GET", "/admin/v1/jobs?status=queued&limit=200")].map(p => p.then(r => r.json())));
+    if (!sizingAt || Date.now() - sizingAt > 60000) { sizingAt = Date.now(); api("GET", "/admin/v1/sizing").then(r => r.json()).then(renderSizing).catch(() => {}); }
+    renderWaiting(waiting, nodes, mi.headroom_mib || 0);
+    $("mname").textContent = "- master: " + mi.name + " (v" + mi.version + ")";
+    renderOffload(off); renderReleases(rel); renderPool(pool, pfiles);
+    $("err").textContent = "";
+    $("app").hidden = false;
+    $("tiles").replaceChildren(
+      tile("Nodes online", ov.nodes_online + " / " + ov.nodes_total),
+      tile("CPU threads online", ov.cpu_threads_online),
+      tile("Installed RAM (all nodes)", gib(ov.installed_memory_mib), "sum of machines, not one pool"),
+      tile("Schedulable RAM now", gib(ov.schedulable_memory_mib), "free job budgets on compute nodes"),
+      tile("Free CPU slots", ov.schedulable_cpu_slots),
+      tile("Jobs", Object.entries(ov.jobs).map(([k, v]) => k + " " + v).join(", ") || "none"),
+      tile("Artifact store", ov.artifact_store_available ? "available" : "UNAVAILABLE"));
+    const nt = $("nodes");
+    header(nt, ["Name", "State", "OS", "CPU", "CPU now", "Slots used", "RAM installed", "RAM available", "Mem budget used", "Can take now", "Battery", "Scratch free", "Last seen", ""]);
+    nodes.forEach(n => {
+      const t = n.telemetry || {}; const live = ["online", "drained", "paused"].includes(n.state);
+      const tr = el("tr");
+      const st = el("td"); st.append(el("span", n.state, "st " + n.state));
+      const excluded = n.is_master_host && !n.allow_compute;
+      tr.append(el("td", n.name + (n.is_master_host ? " (master host)" : "")), st, el("td", n.os),
+        el("td", (n.facts.cpu_physical || "?") + "c / " + (n.facts.cpu_logical || "?") + "t"),
+        cpuCell(live ? t.cpu_percent : null),
+        el("td", excluded ? "excluded" : n.reserved_cpu + " / " + n.cpu_slots),
+        el("td", gib(n.facts.memory_total_mib)),
+        el("td", live ? gib(t.memory_available_mib) : "stale (" + gib(t.memory_available_mib) + ")"),
+        el("td", n.reserved_memory_mib + " / " + n.memory_mib + " MiB"),
+        el("td", excluded || !live ? "-" : canTake(n, mi.headroom_mib || 0) + " MiB"),
+        battCell(t.battery),
+        el("td", live ? gib((t.scratch || {}).free_mib) : "-"),
+        el("td", n.heartbeat_age_s === null ? "never" : Math.round(n.heartbeat_age_s) + "s ago"));
+      const act = el("td");
+      if (n.state !== "revoked") {
+        act.append(n.drained ? btn("Undrain", () => api("POST", `/admin/v1/nodes/${n.id}/drain`, { drained: false }))
+                             : btn("Drain", () => api("POST", `/admin/v1/nodes/${n.id}/drain`, { drained: true })), " ");
+        if (n.is_master_host) act.append(btn(n.allow_compute ? "Exclude" : "Allow compute", () => api("POST", `/admin/v1/nodes/${n.id}/allow-compute`, { allow: !n.allow_compute })), " ");
+        act.append(btn("Revoke", () => { if (!confirm("Revoke " + n.name + "? It must re-enrol with a new invite.")) throw new Error("not revoked"); return api("POST", `/admin/v1/nodes/${n.id}/revoke`); }, "danger"), " ");
+      }
+      if (n.state !== "removed") {
+        act.append(btn("Remove", () => { if (!confirm("Remove " + n.name + " from this master? Its running work moves to other workers, its history is kept, and it needs a new invite to come back.")) throw new Error("not removed"); return api("POST", `/admin/v1/nodes/${n.id}/remove`); }, "danger"));
+      }
+      tr.append(act); nt.append(tr);
+    });
+    if (!nodes.length) { const tr = el("tr"); const td = el("td", "No nodes enrolled. Run `ovcm invite` on this machine, then `ovcm join` on a worker.", "muted"); td.colSpan = 14; tr.append(td); nt.append(tr); }
+    const jt = $("jobs");
+    header(jt, ["Job", "Handler", "Status", "Attempts", "Memory", "Created", "Note", ""]);
+    jobs.forEach(j => {
+      const tr = el("tr", null, "click"); tr.onclick = () => showJob(j.id);
+      const st = el("td"); st.append(el("span", j.status, "st " + j.status));
+      tr.append(el("td", j.id), el("td", j.handler), st, el("td", j.attempts + " / " + j.max_attempts), el("td", j.memory_mib ? j.memory_mib + " MiB" : "-"),
+        el("td", new Date(j.created_at * 1000).toLocaleTimeString()), el("td", (j.error || j.scheduler_note || "").slice(0, 80)));
+      const act = el("td");
+      if (!["succeeded", "failed", "cancelled", "lost"].includes(j.status)) act.append(btn("Cancel", () => api("POST", `/admin/v1/jobs/${j.id}/cancel`), "danger"));
+      tr.append(act); jt.append(tr);
+    });
+    $("updated").textContent = "updated " + new Date().toLocaleTimeString();
+  } catch (e) { $("err").textContent = e.message; }
+}
+
+async function showJob(id) {
+  const job = await (await api("GET", "/admin/v1/jobs/" + id)).json();
+  $("detail").hidden = false; $("dtitle").textContent = "Job " + id + " - " + job.status;
+  const act = $("dact"); act.replaceChildren();
+  (job.attempts_detail || []).forEach(a => (a.artifacts || []).forEach(art => {
+    act.append(btn("Download " + a.node + ":" + art.path, async () => {
+      const r = await api("GET", `/admin/v1/jobs/${id}/artifacts/${a.id}/${art.path}`);
+      const url = URL.createObjectURL(await r.blob()); const link = document.createElement("a");
+      link.href = url; link.download = art.path.split("/").pop(); link.click(); URL.revokeObjectURL(url);
+    }));
+  }));
+  const shown = JSON.parse(JSON.stringify(job));
+  if (shown.result && shown.result.value && shown.result.value.block_digests) shown.result.value.block_digests = "[" + shown.result.value.block_digests.length + " digests]";
+  (shown.attempts_detail || []).forEach(a => { if (a.result && a.result.block_digests) a.result.block_digests = "[" + a.result.block_digests.length + " digests]"; });
+  $("dbody").textContent = JSON.stringify(shown, null, 2);
+}
+
+let sizingAt = 0;
+function canTake(n, headroom) {
+  const t = n.telemetry || {};
+  return Math.max(0, Math.min(n.memory_mib - n.reserved_memory_mib, (t.memory_available_mib || 0) - headroom));
+}
+function cpuCell(p) {
+  const td = el("td"); if (p === null || p === undefined) { td.textContent = "-"; return td; }
+  const bar = el("div", null, "bar"); const f = el("div"); f.style.width = Math.round(p) + "%"; if (p > 90) f.style.background = "var(--warn)";
+  bar.append(f); td.append(bar, el("span", Math.round(p) + "%", "muted")); return td;
+}
+function battCell(b) {
+  if (!b || b.percent === null || b.percent === undefined) return el("td", "mains", "muted");
+  const td = el("td", b.percent + "%" + (b.plugged ? " charging" : " ON BATTERY"));
+  if (!b.plugged && b.percent < 20) td.style.color = "var(--bad)"; else if (!b.plugged) td.style.color = "var(--warn)";
+  return td;
+}
+function renderWaiting(w, nodes, headroom) {
+  const now = Date.now() / 1000;
+  const oldest = w.reduce((a, j) => Math.max(a, now - j.created_at), 0);
+  const best = nodes.filter(n => n.state === "online" && (!n.is_master_host || n.allow_compute)).map(n => [n.name, canTake(n, headroom)]).sort((a, b) => b[1] - a[1])[0];
+  $("atiles").replaceChildren(
+    tile("Jobs waiting", w.length, w.length ? "oldest " + dur(oldest) : "none"),
+    tile("Memory they ask for", w.reduce((a, j) => a + (j.memory_mib || 0), 0) + " MiB"),
+    tile("Largest job that fits now", best ? best[1] + " MiB" : "-", best ? "on " + best[0] : "no compute node online"),
+    tile("Headroom kept free on each worker", headroom + " MiB"));
+  const t = $("await"); header(t, ["Job", "Project", "Memory", "Waiting for", "Cancelled in", "Why it has not started", ""]);
+  w.forEach(j => { const left = j.start_within_s ? j.start_within_s - (now - j.created_at) : null;
+    const act = el("span"); act.append(btn("Cancel", () => api("POST", `/admin/v1/jobs/${j.id}/cancel`), "danger"));
+    const tr = rowOf(t, [j.id + (j.handler === "batch.map" ? " (split)" : ""), j.project || "-", j.memory_mib ? j.memory_mib + " MiB" : "-",
+      dur(now - j.created_at), left === null ? "never (no deadline)" : left > 0 ? dur(left) : "now", (j.scheduler_note || "-").replace("waiting: ", "").slice(0, 160), act]);
+    tr.classList.add("click"); tr.onclick = () => showJob(j.id); });
+  if (!w.length) emptyRow(t, "Nothing waiting: every submitted job has been placed.", 7);
+}
+function renderSizing(rows) {
+  const t = $("asizing"); header(t, ["Project", "Step", "Kind of run", "Runs (7 days)", "p90 peak", "Max peak", "Reserves", "Basis"]);
+  rows.forEach(r => rowOf(t, [r.project, r.step, r.kind, r.runs, r.p90_mib === null ? "-" : r.p90_mib + " MiB", r.max_mib === null ? "-" : r.max_mib + " MiB",
+    r.reserve_mib + " MiB", r.learned ? "learned" : "configured (" + r.configured_mib + ")"]));
+  if (!rows.length) emptyRow(t, "No registered projects.", 8);
+}
+const dur = (s) => s === null || s === undefined ? "-" : s < 90 ? s.toFixed(1) + " s" : s < 5400 ? (s / 60).toFixed(1) + " min" : (s / 3600).toFixed(2) + " h";
+function rowOf(table, cells) { const tr = el("tr"); cells.forEach(c => { if (c instanceof Node) { const td = el("td"); td.append(c); tr.append(td); } else tr.append(el("td", c)); }); table.append(tr); return tr; }
+function stEl(s) { return el("span", s, "st " + s); }
+function emptyRow(table, text, n) { const tr = el("tr"); const td = el("td", text, "muted"); td.colSpan = n; tr.append(td); table.append(tr); }
+
+function renderOffload(o) {
+  const workers = o.per_node.filter(r => !r.is_master_host);
+  const sum = (k) => workers.reduce((a, r) => a + (r[k] || 0), 0);
+  $("otiles").replaceChildren(
+    tile("Compute offloaded (all time)", dur(o.offloaded_busy_s), "wall time of succeeded work on workers"),
+    tile("Offloaded in last 24 h", dur(o.offloaded_busy_24h_s)),
+    tile("Running on workers now", o.running.length),
+    tile("Succeeded / failed / lost", sum("succeeded") + " / " + sum("failed") + " / " + sum("lost")));
+  const rt = $("orunning"); header(rt, ["Worker", "Job", "Handler", "State", "Running for", "Slots / memory", "Attempt"]);
+  o.running.forEach(r => rowOf(rt, [r.node, r.job_id + (r.parent_id ? " (batch item)" : ""), r.handler, stEl(r.status), dur(r.elapsed_s), r.cpu_slots + " / " + r.memory_mib + " MiB", "#" + r.number]).classList.add("click"));
+  rt.querySelectorAll("tr.click").forEach((tr, i) => tr.onclick = () => showJob(o.running[i].job_id));
+  if (!o.running.length) emptyRow(rt, "Nothing running on workers right now.", 7);
+  const nt = $("onodes"); header(nt, ["Worker", "Busy time (all)", "Share", "Last 24 h", "Succeeded", "Failed", "Lost", "Cancelled", "Last activity"]);
+  const total = workers.reduce((a, r) => a + r.busy_s, 0) || 1;
+  workers.forEach(r => { const bar = el("div", null, "bar"); const fill = el("div"); fill.style.width = Math.round(100 * r.busy_s / total) + "%"; bar.append(fill);
+    rowOf(nt, [r.node, dur(r.busy_s), bar, dur(r.busy_24h_s), r.succeeded || 0, r.failed || 0, r.lost || 0, r.cancelled || 0,
+               r.last_activity ? new Date(r.last_activity * 1000).toLocaleString() : "-"]); });
+  if (!workers.length) emptyRow(nt, "No work has been offloaded yet.", 9);
+  const ht = $("orecent"); header(ht, ["Finished", "Worker", "Job", "Handler", "Result", "Duration", "Error"]);
+  o.recent.forEach(r => { const tr = rowOf(ht, [r.finished_at ? new Date(r.finished_at * 1000).toLocaleTimeString() : "-", r.node, r.job_id, r.handler, stEl(r.status), dur(r.duration_s), (r.error || "").slice(0, 70)]);
+    tr.classList.add("click"); tr.onclick = () => showJob(r.job_id); });
+  if (!o.recent.length) emptyRow(ht, "No finished work yet.", 7);
+  $("onote").textContent = o.note;
+}
+
+function renderReleases(r) {
+  const pub = $("rpub"); pub.replaceChildren(el("span", "Master runs v" + r.master_version + ". Published: ", "muted"));
+  if (!r.published.length) pub.append(el("span", "none - publish a bundle with: ovcm release publish <OneDot-OVCM-vX.Y.Z.zip>", "muted"));
+  r.published.forEach(m => { pub.append(el("b", "v" + m.version + " "), btn("Push v" + m.version + " to all workers", () => {
+    if (!confirm("Push v" + m.version + " to every worker? Each finishes its current jobs, installs it, restarts and reports back.")) throw new Error("not pushed");
+    return api("POST", "/admin/v1/releases/push", { version: m.version }); }), " "); });
+  const t = $("rnodes"); header(t, ["Worker", "Running", "Pushed", "Status", "Accepts push", ""]);
+  r.nodes.forEach(n => { const act = el("span");
+    r.published.filter(m => m.version !== n.agent_version).slice(0, 1).forEach(m => act.append(btn("Push v" + m.version, () => api("POST", "/admin/v1/releases/push", { version: m.version, nodes: [n.id] }))));
+    if (n.target_version) act.append(" ", btn("Cancel push", () => api("POST", "/admin/v1/releases/cancel", { nodes: [n.id] })));
+    rowOf(t, [n.name, n.agent_version || "-", n.target_version || "-", n.update_status || "-", n.auto_update === false ? "no (turned off on the worker)" : n.auto_update ? "yes" : "?", act]); });
+  if (!r.nodes.length) emptyRow(t, "No workers enrolled.", 6);
+}
+
+const gb = (b) => b === null || b === undefined ? "-" : (b / 1073741824).toFixed(1) + " GB";
+function renderPool(p, files) {
+  const ch = p.chunks || {};
+  $("ptiles").replaceChildren(
+    tile("Stored", gb(p.bytes), p.files + " file(s), " + p.replicas + " copies of each chunk"),
+    tile("Capacity", gb(p.usable_bytes), gb(p.capacity_bytes) + " raw across enabled holders"),
+    tile("Chunks fully copied", (ch.replicated || 0) + " / " + ((ch.replicated || 0) + (ch.under_replicated || 0) + (ch.lost || 0)),
+         (ch.under_replicated ? ch.under_replicated + " waiting for another copy" : "all at target") + (ch.lost ? ", " + ch.lost + " LOST" : "")),
+    tile("Unreadable now", ch.offline_now || 0, "need an offline holder switched on"),
+    tile("Master's share", p.master_pool_dir || "not set", p.master_pool_dir ? (p.master_pool_available ? "drive present" : "DRIVE NOT AVAILABLE") : "ovcm pool dir <drive>:\ovcm-pool"));
+  const ht = $("pholders");
+  const editing = document.activeElement && document.activeElement.classList.contains("quota");
+  if (!editing) {
+    header(ht, ["Holder", "State", "Quota (GB)", "", "Used", "Disk free", "Folder", ""]);
+    p.holders.forEach(h => {
+      const q = el("input", null, "quota"); q.type = "number"; q.min = "0"; q.step = "1"; q.style.width = "90px";
+      q.value = Math.round(h.quota_bytes / 1073741824);
+      const save = btn("Save", () => api("POST", `/admin/v1/pool/holders/${h.holder}`, { quota_gib: Number(q.value) }));
+      const used = el("div", null, "bar"); const fill = el("div"); fill.style.width = Math.min(100, Math.round(100 * h.used_bytes / Math.max(1, h.quota_bytes))) + "%"; used.append(fill);
+      const usedCell = el("span"); usedCell.append(used, el("span", gb(h.used_bytes), "muted"));
+      const state = (h.online ? "online" : "offline") + (h.enabled ? "" : ", disabled") + (h.kind === "worker" && h.online && !h.accepts ? ", pool off on worker" : "") + (h.draining && h.used_bytes ? ", moving data off" : "");
+      const toggle = btn(h.enabled ? "Disable" : "Enable", () => {
+        if (h.enabled && !confirm("Disable " + h.name + " as a pool holder? Its data is copied to the other holders first, then deleted from it.")) throw new Error("not changed");
+        return api("POST", `/admin/v1/pool/holders/${h.holder}`, { enabled: !h.enabled }); }, h.enabled ? "danger" : "");
+      rowOf(ht, [h.name + (h.kind === "master" ? " (this PC)" : ""), stEl(state.startsWith("online") ? "online" : "stale"), q, save, usedCell, gb(h.disk_free_bytes), h.location || "-", toggle])
+        .children[1].firstChild.textContent = state;
+    });
+    if (!p.holders.length) emptyRow(ht, "No holders yet: run `ovcm pool dir <drive>:\ovcm-pool` on this PC; workers on 0.5.0+ join automatically.", 8);
+  }
+  const ft = $("pfiles"); header(ft, ["Path", "Size", "Copies", "Held on", "Readable now", ""]);
+  files.forEach(f => {
+    const act = el("span");
+    act.append(btn("Download", async () => {
+      const r = await api("GET", "/admin/v1/pool/files/" + f.path.split("/").map(encodeURIComponent).join("/"));
+      const url = URL.createObjectURL(await r.blob()); const a = document.createElement("a");
+      a.href = url; a.download = f.path.split("/").pop(); a.click(); URL.revokeObjectURL(url); }), " ",
+      btn("Delete", () => { if (!confirm("Delete " + f.path + " from the pool (all copies)?")) throw new Error("not deleted");
+        return api("DELETE", "/admin/v1/pool/files/" + f.path.split("/").map(encodeURIComponent).join("/")); }, "danger"));
+    rowOf(ft, [f.path, gb(f.size), f.copies + " / " + f.replicas_target, f.held_on.join(", ") || "-", f.readable_now ? "yes" : "no", act]);
+  });
+  if (!files.length) emptyRow(ft, "The pool is empty. Upload below, or: ovcm pool put <file>", 6);
+  $("pnote").textContent = p.note + " Encryption: " + p.encryption + ". Large files: use `ovcm pool put/get` (the browser holds a download in memory).";
+}
+$("pup").onclick = async () => {
+  const f = $("pfile").files[0]; if (!f) { $("pmsg").textContent = "choose a file"; return; }
+  const path = ($("ppath").value.trim() || f.name);
+  $("pmsg").textContent = "uploading " + f.name + "...";
+  try {
+    const r = await fetch("/admin/v1/pool/files/" + path.split("/").map(encodeURIComponent).join("/"),
+                          { method: "PUT", headers: { "Authorization": "Bearer " + token }, body: f });
+    if (!r.ok) { let d; try { d = (await r.json()).detail; } catch (e) { d = r.statusText; } throw new Error(r.status + ": " + d); }
+    const j = await r.json(); $("pmsg").textContent = "stored " + j.path + " (" + j.copies + "/" + j.replicas_target + " copies so far)"; refresh();
+  } catch (e) { $("pmsg").textContent = e.message; }
+};
+
+$("submit").onclick = async () => {
+  try { const m = JSON.parse($("manifest").value); const r = await (await api("POST", "/admin/v1/jobs", m)).json(); $("smsg").textContent = "submitted " + r.job_id; refresh(); }
+  catch (e) { $("smsg").textContent = e.message; }
+};
+refresh(); setInterval(refresh, 3000);
+</script>
+</body>
+</html>
