@@ -17,6 +17,14 @@ Made by **OneDot Links Inc**. Licensed under [Apache-2.0](LICENSE).
                                               +------------------------+
 ```
 
+> [!TIP]
+> **Where OVCM helps.** Running **many independent runs on spare machines**: hyperparameter sweeps,
+> batch evaluation or embedding of a dataset, regression and prompt tests over many cases, and many
+> small simulations or quantum circuits. It also **offloads test suites and builds from your main
+> machine**, which suits teams using coding agents.
+>
+> It does not train or serve one large model across machines, and it does not use GPUs.
+
 ## Try it in one minute
 
 You need Python 3.14.
