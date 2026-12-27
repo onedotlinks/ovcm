@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OVCM - a pool of your old computers</title>
+<meta name="description" content="OVCM by OneDot Links Inc turns the laptops and desktops you already own into one pool of compute. Open source, Apache-2.0.">
+<style>
+:root{--bg:#fbfaf7;--fg:#1b1f23;--muted:#5b6670;--card:#fff;--line:#e3e1da;--accent:#0b6e4f;--code:#f1efe8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--fg:#e8eaec;--muted:#98a2ab;--card:#1c2024;--line:#2b3137;--accent:#4cc79a;--code:#22272c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 16px 64px}
+h1{font-size:2.2rem;line-height:1.2;margin:0 0 12px}
+h2{font-size:1.25rem;margin:40px 0 10px}
+p{margin:0 0 14px}
+.lead{font-size:1.15rem;color:var(--muted)}
+a{color:var(--accent)}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;margin:8px 8px 0 0}
+.btn.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:16px 0}
+ul{padding-left:1.2rem;margin:0 0 14px}
+li{margin-bottom:6px}
+pre{background:var(--code);border-radius:8px;padding:14px;overflow-x:auto;font-size:.9rem;line-height:1.5}
+code{font-family:ui-monospace,Consolas,monospace}
+footer{margin-top:48px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>OVCM: a pool of your old computers</h1>
+<p class="lead">OVCM (OneDot Virtual Compute Machine) turns the laptops and desktops you already own, old or new, Windows or macOS, into one pool of compute that you control from a single machine.</p>
+<p>It is built for students, solo founders and researchers who have a few weak computers and want to run more experiments without renting cloud machines or throwing hardware away.</p>
+<p>
+<a class="btn" href="https://github.com/onedotlinks/ovcm">View on GitHub</a>
+<a class="btn alt" href="https://github.com/onedotlinks/ovcm/releases">Download v0.6.8</a>
+</p>
+
+<div class="card">
+<strong>Where OVCM helps.</strong> Running many independent runs on spare machines: hyperparameter sweeps, batch evaluation or embedding of a dataset, regression and prompt tests over many cases, and many small simulations or quantum circuits. It also offloads test suites and builds from your main machine, which suits teams using coding agents.
+</div>
+
+<h2>Try it in one minute</h2>
+<p>You need Python 3.14.</p>
+<pre><code>git clone https://github.com/onedotlinks/ovcm
+cd ovcm
+python -m pip install .
+ovcm selftest</code></pre>
+<p>The self-test starts a throw-away master and worker on your own machine, runs a job the master verifies, then deletes everything. If it prints <code>SELFTEST PASSED</code>, the install works.</p>
+
+<h2>Good at</h2>
+<ul>
+<li><strong>Many independent jobs.</strong> Each job runs on one machine, so slow Wi-Fi does not hurt.</li>
+<li><strong>Not disturbing people using the machines.</strong> A worker checks its own free memory, CPU and battery first and declines when busy.</li>
+<li><strong>Mixed, aging hardware.</strong> Windows and Intel macOS today, no administrator rights for OVCM itself.</li>
+<li><strong>Keeping data safe.</strong> Single-use invites, TLS with a private certificate authority, and an optional encrypted disk pool with 2 copies.</li>
+</ul>
+
+<h2>Not for</h2>
+<ul>
+<li>Making several computers behave like one bigger computer. A job runs on one machine and memory is not pooled.</li>
+<li>Training or serving one large model across machines. There is no GPU support.</li>
+<li>Running code you do not trust. Job code is not sandboxed.</li>
+</ul>
+
+<h2>Status</h2>
+<p>Early software (version 0.6.x), covered by an automated test suite and used on real laptops. Linux is untested on real machines. See the <a href="https://github.com/onedotlinks/ovcm/blob/main/docs/STATUS.md">status page</a> for exactly what is tested.</p>
+
+<footer>
+Made by OneDot Links Inc. Licensed under <a href="https://github.com/onedotlinks/ovcm/blob/main/LICENSE">Apache-2.0</a>.
+</footer>
+</main>
+</body>
+</html>
