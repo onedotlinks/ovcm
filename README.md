@@ -8,6 +8,8 @@ renting cloud machines or throwing hardware away.
 
 Made by **OneDot Links Inc**. Licensed under [Apache-2.0](LICENSE).
 
+**[Watch the 3-minute demo](https://ovcm.onedotlinks.com/demo/)**: two workers lend different CPU and memory, and the master places 24 jobs by what each can take.
+
 ```
         one machine you sit at                      your other computers
    +---------------------------------+        +------------------------+

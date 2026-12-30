@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OVCM demo - two workers, 24 jobs</title>
-<meta name="description" content="A short terminal demo of OVCM: a master enrols two workers with one-time invites and runs 24 independent jobs across them. Open source, Apache-2.0.">
+<title>OVCM demo - how work is shared out</title>
+<meta name="description" content="A terminal demo of OVCM: two workers lend different CPU and memory budgets, and the master places 24 independent jobs by what each can take. Open source, Apache-2.0.">
 <style>
 :root{--bg:#fbfaf7;--fg:#1b1f23;--muted:#5b6670;--card:#fff;--line:#e3e1da;--accent:#0b6e4f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--fg:#e8eaec;--muted:#98a2ab;--card:#1c2024;--line:#2b3137;--accent:#4cc79a}}
@@ -26,7 +26,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.9rem;border-top:1px solid v
 <main>
 <p><a href="/">&larr; OVCM</a></p>
 <h1>OVCM in action</h1>
-<p class="lead">A master enrols two workers with one-time invites, then spreads 24 independent jobs across them. The master checks the results.</p>
+<p class="lead">Two workers join with one-time invites, each lending a different amount of CPU and memory. Then watch the master decide where 24 jobs go: by free CPU slots, memory budget and the RAM each machine really has free.</p>
 
 <video controls preload="metadata" playsinline>
 <source src="ovcm-demo.mp4" type="video/mp4">
@@ -34,7 +34,7 @@ Your browser cannot play this video. <a href="ovcm-demo.mp4">Download it</a>.
 </video>
 
 <div class="note">
-<strong>What you are watching.</strong> The recording was made on Linux with Python 3.14. The master and the two worker "laptops" are separate folders on one computer, so it shows the commands and the flow, not a speed comparison. On real machines each worker is a different computer, enrolled the same way.
+<strong>What you are watching.</strong> The recording was made on Linux with Python 3.14. The master and the two worker "laptops" are separate folders on one computer, so it shows the placement logic, not a speed comparison. The jobs are a CPU benchmark and the memory figures are reservations. On real machines each worker is a different computer, enrolled the same way.
 </div>
 
 <p>
