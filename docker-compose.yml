@@ -1,0 +1,47 @@
+# One master and two workers on a private Docker network. Try it:
+#   docker compose up -d --build
+#   docker compose exec master ovcm nodes
+#   docker compose exec master ovcm submit --manifest /app/examples/batch.json --wait 120
+# The two workers lend different amounts, so you can watch the master split the work.
+services:
+  master:
+    build: .
+    entrypoint: ["sh", "/app/docker/run-master.sh"]
+    environment:
+      OVCM_ADVERTISE: 172.28.0.10
+      OVCM_INVITES: "2"
+      OVCM_START_STAGGER_S: "0"    # containers here are for trying it out: start jobs together
+    volumes: ["master-data:/data", "shared:/shared"]
+    networks:
+      ovcm: { ipv4_address: 172.28.0.10 }
+  worker1:
+    build: .
+    entrypoint: ["sh", "/app/docker/run-worker.sh"]
+    environment: &worker
+      OVCM_MASTER: https://172.28.0.10:8443
+      OVCM_NAME: worker1
+      OVCM_INVITE: /shared/invite1.json
+      OVCM_CPU_SLOTS: "1"
+      OVCM_MEMORY_MIB: "512"
+    volumes: ["worker1-data:/data", "shared:/shared"]
+    networks: [ovcm]
+    depends_on: [master]
+  worker2:
+    build: .
+    entrypoint: ["sh", "/app/docker/run-worker.sh"]
+    environment:
+      <<: *worker
+      OVCM_NAME: worker2
+      OVCM_INVITE: /shared/invite2.json
+      OVCM_CPU_SLOTS: "3"
+      OVCM_MEMORY_MIB: "2048"
+    volumes: ["worker2-data:/data", "shared:/shared"]
+    networks: [ovcm]
+    depends_on: [master]
+
+networks:
+  ovcm:
+    ipam:
+      config: [{ subnet: 172.28.0.0/24 }]
+
+volumes: { master-data: {}, worker1-data: {}, worker2-data: {}, shared: {} }

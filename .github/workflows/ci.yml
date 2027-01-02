@@ -21,3 +21,25 @@ jobs:
         run: python -m ovcm selftest
       - name: Test suite
         run: python -m pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image and run the self-test in it
+        run: |
+          docker build -t ovcm .
+          docker run --rm ovcm selftest
+      - name: Master and two workers place a batch
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            [ "$(docker compose exec -T master ovcm nodes | grep -c online)" -ge 2 ] && break
+            sleep 4
+          done
+          docker compose exec -T master ovcm submit --manifest /app/examples/batch.json --wait 300 | tee out.txt
+          grep -q "items: succeeded=24" out.txt
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 80
+      - run: docker compose down -v

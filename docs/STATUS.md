@@ -15,7 +15,7 @@ Run `ovcm selftest` to check your own install. The full suite is `python -m pyte
 |---|---|
 | Windows 10/11, Python 3.14 | Tested and used on real machines |
 | macOS (Intel), Python 3.14 | Used on a real machine; `install.sh` and Apple-silicon builds are not tested by the suite |
-| Linux | `ovcm selftest` passes in CI (Ubuntu); the rest of the suite passes except release push, which has no Linux dependency lock yet. Start-at-sign-in is not implemented. Not used on real Linux machines |
+| Linux (Docker) | Run it with [Docker](DOCKER.md). Tested (simulated): in a Debian 13 container with Python 3.14, `ovcm selftest` passes, and a compose stack of one master and two workers enrolled, restarted cleanly and placed 24 jobs by what each worker lends. The suite passes except release push (no Linux dependency lock yet), and two pool tests (`test_pool_refuses_bad_requests`, `test_lost_worker_and_lost_chunk_are_recopied`) sometimes fail on a slow machine. The multi-machine Docker setup, a native Linux install and start-at-sign-in are not built or not tested. Not used on real Linux machines |
 | Python other than 3.14 | Unsupported: the dependency locks and tests target 3.14 |
 
 ## Capabilities

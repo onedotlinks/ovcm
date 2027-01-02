@@ -41,6 +41,9 @@ a job the master verifies by recomputing a sample, then stops and deletes everyt
 half a minute and touches no network beyond your own machine. If it prints `SELFTEST PASSED`, the
 install works. If it fails it says which step and what to do next.
 
+On Linux, or to try a master and two workers on one computer, use Docker:
+`docker compose up -d --build` ([docs/DOCKER.md](docs/DOCKER.md)).
+
 ## Use it on your own machines
 
 On the machine you sit at (the master):
@@ -96,7 +99,8 @@ Step-by-step, with the Windows firewall step and starting at sign-in: [docs/INST
 
 Early software (version 0.6.x). The core (enrolment, scheduling, result checks, project runs, disk
 pool) works and is covered by an automated suite, and has been used on real laptops over Wi-Fi and a
-direct cable. Linux is untested. Read [docs/STATUS.md](docs/STATUS.md) for exactly what is tested
+direct cable. Linux runs in Docker ([docs/DOCKER.md](docs/DOCKER.md)) and is tested there, but has no
+native installer and has not been used on real Linux machines. Read [docs/STATUS.md](docs/STATUS.md) for exactly what is tested
 and what is not.
 
 ## Documents
